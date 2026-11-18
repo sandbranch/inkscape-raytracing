@@ -68,9 +68,12 @@ class Lens(inkex.GenerateExtension):
                 ]
                 # no need to close the path correctly as it's done after
         elif opts.lens_type == "bi_con":
-            roc = (
-                (optical_index - 1) * abs(f) * (1 + (1 - e / f / optical_index) ** 0.5)
-            )
+            roc = bi_lens_radius(f, d, e, optical_index)
+            if roc is None:
+                inkex.utils.errormsg(
+                    "Focal length is too short or diameter is too large."
+                )
+                return None
             if 2 * roc < d:
                 inkex.utils.errormsg(
                     "Focal length is too short or diameter is too large."
@@ -106,6 +109,38 @@ class Lens(inkex.GenerateExtension):
             f"optics:glass:{optical_index:.4f}"
         )
         yield lens
+
+
+def bi_lens_radius(f, d, e, n):
+    """Radius of curvature of a symmetric biconvex (f > 0) or biconcave lens
+
+    Thick lens equation for R1 = -R2 = +-R and centre thickness t:
+    1/f = (n - 1) (2/R1 - (n - 1) t / (n R1^2)), solved for R:
+    R = (n - 1) |f| (1 + sqrt(1 - t / (n f))).
+    The edge thickness e is given, the centre is thicker (convex) or
+    thinner (concave) by twice the sagitta, which depends on R: iterate.
+    Returns None when the lens cannot be made (diameter larger than 2 R).
+    """
+    sign = 1 if f > 0 else -1
+    t = e
+    roc = None
+    for _ in range(100):
+        root = 1 - t / (n * f)
+        if root < 0:
+            return None
+        new_roc = (n - 1) * abs(f) * (1 + root**0.5)
+        if 2 * new_roc < d:
+            return None
+        sagitta = new_roc - (new_roc**2 - (d / 2) ** 2) ** 0.5
+        t = e + 2 * sign * sagitta
+        if t < 0:
+            # Concave lens thinner than nothing in the centre: the caller
+            # reports the edge thickness as too small
+            return new_roc
+        if roc is not None and abs(new_roc - roc) < 1e-12 * new_roc:
+            return new_roc
+        roc = new_roc
+    return roc
 
 
 def arc_to_path(point, params):

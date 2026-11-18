@@ -23,14 +23,15 @@ from utils import pairwise
 class BeamSeed:
     ray: Optional[Ray] = None
     parent: Optional[inkex.ShapeElement] = None
+    style: Optional[inkex.Style] = None
 
 
 def get_unlinked_copy(clone: inkex.Use) -> Optional[inkex.ShapeElement]:
     """Creates a copy of the original with all transformations applied"""
     copy = clone.href.copy()
-    copy.transform = clone.composed_transform() * copy.transform
-    copy.style = clone.specified_style()
-    copy.getparent = clone.getparent
+    copy.transform = clone.composed_transform() @ copy.transform
+    # The clone's style is inherited, the original's own style wins
+    copy.style = clone.specified_style() + copy.style
     return copy
 
 
@@ -44,7 +45,7 @@ def get_or_create_beam_layer(parent_layer: inkex.Layer) -> inkex.Layer:
     return new_layer
 
 
-def plot_beam(beam: list[Ray], node: inkex.ShapeElement, layer: inkex.Layer):
+def plot_beam(beam: list[Ray], style: inkex.Style, layer: inkex.Layer):
     path = inkex.Path()
     if beam:
         path += [Move(beam[0].origin.x, beam[0].origin.y)]
@@ -52,8 +53,9 @@ def plot_beam(beam: list[Ray], node: inkex.ShapeElement, layer: inkex.Layer):
             p1 = ray.origin + ray.travel * ray.direction
             path += [Line(p1.x, p1.y)]
     element = layer.add(inkex.PathElement())
-    element.style = node.specified_style()
-    element.path = path
+    element.style = style
+    # The rays are in document coordinates, the layer may be transformed
+    element.path = path.transform(-layer.composed_transform())
 
 
 class Raytracing(inkex.EffectExtension):
@@ -97,41 +99,52 @@ class Raytracing(inkex.EffectExtension):
                             new_layer = get_or_create_beam_layer(
                                 get_containing_layer(seed.parent)
                             )
-                            plot_beam(beam, seed.parent, new_layer)
+                            plot_beam(beam, seed.style, new_layer)
                         except LayerError as e:
                             inkex.utils.errormsg(f"{e} It will be ignored.")
 
+    # owner: the element in the document that stands for obj (a clone for
+    # the unlinked copy of its original), used to find the beam's layer
     @singledispatchmethod
-    def add(self, obj):
+    def add(self, obj, owner=None):
         pass
 
     @add.register
-    def _(self, group: inkex.Group):
+    def _(self, group: inkex.Group, owner=None):
         for child in group:
-            self.add(child)
+            self.add(child, owner=owner)
 
     @add.register
-    def _(self, clone: inkex.Use):
+    def _(self, clone: inkex.Use, owner=None):
         copy = get_unlinked_copy(clone)
-        self.add(copy)
+        # The copy is not in the document, so it has no layer
+        self.add(copy, owner=clone if owner is None else owner)
 
     for type in filter_primitives:
 
         @add.register(type)
-        def _(self, obj):
-            """
-            Extracts properties and adds the object to the ray tracing data
-            structure
-            """
-            material = get_material(obj)
-            if material:
-                if isinstance(material, BeamSeed):
-                    for ray in get_beams(obj):
-                        self.beam_seeds.append(BeamSeed(ray, parent=obj))
-                else:
-                    geometry = get_geometry(obj)
-                    opt_obj = OpticalObject(geometry, material)
-                    self.world.add(opt_obj)
+        def _(self, obj, owner=None):
+            self.add_primitive(obj, owner)
+
+    def add_primitive(self, obj, owner=None):
+        """
+        Extracts properties and adds the object to the ray tracing data
+        structure
+        """
+        material = get_material(obj)
+        if material:
+            if isinstance(material, BeamSeed):
+                # An unlinked copy is outside the document: its style is
+                # complete already, and specified_style() needs a document
+                style = obj.specified_style() if owner is None else obj.style
+                for ray in get_beams(obj):
+                    self.beam_seeds.append(BeamSeed(
+                            ray, parent=obj if owner is None else owner, style=style
+                        ))
+            else:
+                geometry = get_geometry(obj)
+                opt_obj = OpticalObject(geometry, material)
+                self.world.add(opt_obj)
 
     def get_document_borders_as_beamdump(self) -> OpticalObject:
         """
@@ -139,7 +152,10 @@ class Raytracing(inkex.EffectExtension):
         prevent the beams from going to infinity
         """
 
-        c1x, c1y, c2x, c2y = self.svg.get_viewbox()
+        # get_viewbox() is [x, y, width, height], all zero without a viewBox
+        c1x, c1y = self.svg.get_viewbox()[:2]
+        c2x = c1x + self.svg.viewbox_width
+        c2y = c1y + self.svg.viewbox_height
         contour_geometry = CompoundGeometricObject(
             (
                 CubicBezier(

@@ -64,15 +64,26 @@ class SetMaterial(inkex.Effect):
             if desc != "" and desc[-1] != "\n":
                 desc += "\n"
 
+            # The .inx options have values (untranslated); the English labels
+            # are still accepted, as older .inx files passed those.
             name_alias = {
                 "None": None,
+                "none": None,
                 "Beam": "beam",
                 "Mirror": "mirror",
                 "Beam dump": "beam_dump",
                 "Beam splitter": "beam_splitter",
                 "Glass": "glass",
             }
-            material_name = name_alias[self.options.optical_material]
+            material_name = name_alias.get(
+                self.options.optical_material, self.options.optical_material
+            )
+            if material_name not in (
+                None, "beam", "mirror", "beam_dump", "beam_splitter", "glass"
+            ):
+                raise inkex.AbortExtension(
+                    f"Unknown material {self.options.optical_material!r}"
+                )
             if material_name is not None:
                 new_desc += f"optics:{material_name}"
                 if material_name == "glass":

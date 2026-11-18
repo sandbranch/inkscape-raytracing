@@ -1,3 +1,27 @@
+> **sandbranch `inkscape-1.4` branch.** Tested with Inkscape 1.4.3 (Python
+> 3.14, inkex 1.4) in mm, px and scaled documents, by measuring the traced
+> beams: reflection angles are exact, splitters split at the right angles,
+> and generated lenses focus at their focal length. This branch fixes:
+>
+> - No beams at all in a document without a `viewBox` (the page border was
+>   taken from an empty viewBox), and a wrong border for a viewBox that does
+>   not start at 0,0.
+> - Beams drawn shifted when the layer has a transform (common after a page
+>   resize): the rays were computed in page coordinates and written into the
+>   transformed layer.
+> - Clones of beams failed with "not inside a layer" and lost their style.
+> - `Lens...` biconvex/biconcave lenses used the edge thickness where the
+>   thick lens equation needs the centre thickness: f = 50 mm came out as
+>   50.33 mm. Plano lenses were already exact.
+> - `Set material as` options now have untranslated values, so the material
+>   no longer depends on the interface language (upstream issue #13).
+> - A deprecated `Transform *` (inkex 1.4 prints a warning, which Inkscape
+>   shows as an error) and the test suite, which imported a bundled inkex that
+>   is no longer in the repository.
+>
+> Tests: `tests/integration/test_inkscape14.py`, run on GitHub Actions for
+> Python 3.10 to 3.14. `dev/install.sh` symlinks the extension into Inkscape.
+
 <img  src="https://github.com/damienBloch/inkscape-raytracing/blob/master/pictures/logo.jpeg" height="170" align="right"/>
 
 # Inkscape Ray Optics
