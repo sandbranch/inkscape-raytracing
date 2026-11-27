@@ -18,7 +18,9 @@ class Lens(inkex.GenerateExtension):
             "stroke": "#000000",
             "fill": "#b7c2dd",
             "stroke-linejoin": "round",
-            "stroke-width": "0.5pt",
+            # 0.5 pt on paper: a bare "0.5pt" in CSS is 0.5 pt of user
+            # units, 0.67 mm thick in a mm document
+            "stroke-width": f"{self.svg.viewport_to_unit('0.5pt'):g}",
         }
 
     @staticmethod

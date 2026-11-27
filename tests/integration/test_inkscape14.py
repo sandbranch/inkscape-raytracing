@@ -225,3 +225,26 @@ def test_set_material_inx_has_values():
     options = [e for e in root.iter() if str(e.tag).endswith("option")]
     assert options
     assert all(o.get("value") for o in options)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_lens_stroke_is_half_a_point(kind):
+    """The lens outline is 0.5 pt on paper in every document (a bare
+    "0.5pt" in CSS was 0.67 mm in a mm document)"""
+    root, err = run(Lens(), document(kind, "", width=300))
+    assert err == ""
+    (lens,) = [p for p in root.iter() if isinstance(p, inkex.PathElement)]
+    width = float(lens.style["stroke-width"])
+    assert width / KINDS[kind] == pytest.approx(0.5 * 25.4 / 72, rel=1e-4)
+
+
+@pytest.mark.parametrize("name", ["lens.inx", "render.inx", "set_material.inx"])
+def test_inx_is_inkscape_1_format(name):
+    """No pre-1.0 enum params, <item>s or translatable _name tags"""
+    root = inkex.load_svg(os.path.join(INX, name)).getroot()
+    assert root.tag == "{http://www.inkscape.org/namespace/inkscape/extension}inkscape-extension"
+    for e in root.iter():
+        tag = str(e.tag).split("}")[-1]
+        assert tag not in ("item", "_name") and not tag.startswith("_")
+        assert e.get("type") != "enum"
+        assert "_name" not in e.attrib

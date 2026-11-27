@@ -15,6 +15,12 @@
 >   50.33 mm. Plano lenses were already exact.
 > - `Set material as` options now have untranslated values, so the material
 >   no longer depends on the interface language (upstream issue #13).
+> - The lens outline is 0.5 pt on paper; a bare `0.5pt` in CSS is 0.5 pt
+>   of user units, 0.67 mm in a mm document (spotted in Mario Voigt's
+>   MightyScape copy, which used 1 px).
+> - `lens.inx` in the Inkscape 1.x format (`optiongroup` instead of `enum`,
+>   `<option>`, `<name>`), and combo boxes for the option lists, as in
+>   MightyScape.
 > - A deprecated `Transform *` (inkex 1.4 prints a warning, which Inkscape
 >   shows as an error) and the test suite, which imported a bundled inkex that
 >   is no longer in the repository.

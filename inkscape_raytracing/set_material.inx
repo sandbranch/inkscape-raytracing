@@ -12,7 +12,7 @@
         <command location="inx" interpreter="python">set_material.py</command>
     </script>
 
-    <param name="optical_material" type="optiongroup" gui-text="Select material:">
+    <param name="optical_material" type="optiongroup" appearance="combo" gui-text="Select material:">
         <option value="none">None</option>
         <option value="beam">Beam</option>
         <option value="mirror">Mirror</option>
