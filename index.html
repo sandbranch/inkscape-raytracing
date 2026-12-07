@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkscape Ray Optics for Inkscape 1.4 (sandbranch branch)</title>
+<meta name="description" content="Damien Bloch's Inkscape extension for drawing optical diagrams: mark shapes as mirrors, glass, beam splitters or beam dumps and it traces the beams. Maintained Inkscape 1.4 branch by sandbranch.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Inkscape Ray Optics, Inkscape 1.4 branch">
+<meta property="og:description" content="Mark shapes as mirrors, glass, beam splitters or beam dumps, and the extension traces the beams through them. Damien Bloch's extension, carried on for Inkscape 1.4.">
+<meta property="og:url" content="https://sandbranch.github.io/inkscape-raytracing/">
+<meta property="og:image" content="https://sandbranch.github.io/inkscape-raytracing/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An optical table drawn in Inkscape: mirrors, lenses and a violet beam path between them.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="bench">
+  <p class="tag">sandbranch / inkscape-raytracing &middot; branch inkscape-1.4</p>
+  <h1>Inkscape<br>Ray Optics</h1>
+  <p class="lede">An extension for Inkscape that makes it easier to draw optical diagrams.
+  Give shapes an optical property, run it, and it draws the beam paths with reflection and refraction taken into account.</p>
+  <p class="who">Written by <a href="https://github.com/damienBloch">Damien Bloch</a>.
+  This is sandbranch's maintained branch of his extension for Inkscape 1.4.</p>
+  <figure class="sheet hero-sheet">
+    <img src="img/sphere.svg" width="900" height="330" alt="Parallel red beams entering a cyan glass sphere from the left and crossing behind it.">
+    <figcaption><span class="lbl">FIG 1</span> Beams through a sphere. From the original README.</figcaption>
+  </figure>
+</header>
+
+<main>
+
+<section id="notice" class="note">
+  <h2><span class="el">BS</span>Whose project this is</h2>
+  <p><strong>Inkscape Ray Optics is Damien Bloch's project.</strong> His repository,
+  <a href="https://github.com/damienBloch/inkscape-raytracing">damienBloch/inkscape-raytracing</a>,
+  has been quiet since June 2022. This page and the
+  <a href="https://github.com/sandbranch/inkscape-raytracing"><code>inkscape-1.4</code> branch</a>
+  are sandbranch's: a maintained branch that keeps the extension working in Inkscape 1.4,
+  with fixes offered back. Everything good about the extension is his work; the bugs fixed below are ours to answer for.</p>
+</section>
+
+<section id="examples">
+  <h2><span class="el">M1</span>What it draws</h2>
+  <figure class="sheet dark">
+    <img src="img/blue_table.jpg" width="1600" height="1409" loading="lazy"
+         alt="Above, an Inkscape drawing of a laser setup with mirror mounts, lenses and modulators joined by violet beam lines. Below, a photo of the same setup on a real optical table lit in blue.">
+    <figcaption><span class="lbl">FIG 2</span> Optical table planning: the drawing, and the table it planned. From the original README.</figcaption>
+  </figure>
+  <figure class="sheet">
+    <img src="img/schematic.svg" width="900" height="680" loading="lazy"
+         alt="A laser setup schematic: laser diode, cylindrical lenses, wave plates, polarising beam splitters, a fibre coil, lenses L1 to L3, a Fizeau plate, a microscope objective and a CMOS camera, with thin red beams between them.">
+    <figcaption><span class="lbl">FIG 3</span> A schematic from the <code>pictures</code> folder of the original repository.</figcaption>
+  </figure>
+</section>
+
+<section id="use">
+  <h2><span class="el">L1</span>How to use it</h2>
+  <ol class="steps">
+    <li>
+      <p>For each optical element or group of elements, select it and choose its material with
+      <kbd>Extensions &gt; Optics &gt; Set material as...</kbd></p>
+      <figure class="sheet"><img src="img/ray_tracing_1.png" width="1905" height="1106" loading="lazy"
+        alt="Inkscape with a beam, a beam splitter, a mirror, two glass lenses and a beam dump drawn on the page, and the Set material dialog open."></figure>
+    </li>
+    <li>
+      <p>Select the elements to render and run <kbd>Extensions &gt; Optics &gt; Ray Tracing</kbd>.</p>
+      <figure class="sheet"><img src="img/ray_tracing_2.png" width="1905" height="1106" loading="lazy"
+        alt="The same drawing with all elements selected and the Ray Tracing menu entry highlighted."></figure>
+    </li>
+    <li>
+      <p>It traces all the beams that start from a beam element. They go into a new sub-layer,
+      <code>generated_beams</code>, of their parent layer. The border of the page blocks the beams,
+      and objects outside the page are ignored.</p>
+      <figure class="sheet"><img src="img/ray_tracing_3.png" width="1905" height="1106" loading="lazy"
+        alt="The finished drawing: red beams split, reflect off the mirror, bend through both lenses and end in the beam dump."></figure>
+    </li>
+  </ol>
+
+  <h3>The materials</h3>
+  <dl class="materials">
+    <dt><span class="glyph beam"></span>Beam</dt>
+    <dd>The source of the rays. You need at least one. Usually a straight line.</dd>
+    <dt><span class="glyph mirror"></span>Mirror</dt>
+    <dd>Reflects an incoming beam. A closed or open shape.</dd>
+    <dt><span class="glyph dump"></span>Beam dump</dt>
+    <dd>Absorbs every incoming beam. A closed or open shape.</dd>
+    <dt><span class="glyph split"></span>Beam splitter</dt>
+    <dd>Makes one transmitted and one reflected beam from each incoming beam. A closed shape works but makes the number of beams grow very fast.</dd>
+    <dt><span class="glyph glass"></span>Glass</dt>
+    <dd>Has an optical index; transmits and bends a beam. Must be a closed shape.</dd>
+  </dl>
+  <p>The material is written into the element's description as <code>optics:&lt;something&gt;</code>;
+  you can also type it there yourself. An element with two optical properties is ignored, and other text in the description is left alone.</p>
+
+  <h3>Tips</h3>
+  <ul class="plain">
+    <li><kbd>Extensions &gt; Optics &gt; Lens...</kbd> adds a lens with the right radius of curvature for the focal length you ask for.</li>
+    <li>Bind the extension to a key in <kbd>Edit &gt; Preferences &gt; Interface &gt; Keyboard Shortcuts &gt; Extensions</kbd>.</li>
+    <li>Clones (<kbd>Edit &gt; Clone</kbd>) work, and follow every change to the original.</li>
+  </ul>
+
+  <h3>Known limitations</h3>
+  <ul class="plain">
+    <li>Properties go in the description of the shapes themselves, not of a group.</li>
+    <li>Avoid overlapping or touching elements, and self-intersecting paths: no crash, but odd results.</li>
+    <li>Text is ignored. Convert it to a path if it should block a beam.</li>
+  </ul>
+</section>
+
+<section id="branch">
+  <h2><span class="el">L2</span>What the Inkscape 1.4 branch fixes</h2>
+  <p>Tested with Inkscape 1.4.3 (Python 3.14, inkex 1.4) in mm, px and scaled documents, by measuring the traced beams:
+  reflection angles are exact, splitters split at the right angles, and generated lenses focus at their focal length.</p>
+  <ul class="fixes">
+    <li>No beams at all in a document without a <code>viewBox</code>, and a wrong page border when the viewBox does not start at 0,0.</li>
+    <li>Beams drawn shifted when the layer has a transform, which is common after a page resize.</li>
+    <li>Clones of beams failed with "not inside a layer" and lost their style.</li>
+    <li><kbd>Lens...</kbd> used the edge thickness where the thick lens equation needs the centre thickness for biconvex and biconcave lenses: f = 50 mm came out as 50.33 mm. Plano lenses were already exact.</li>
+    <li><kbd>Set material as</kbd> no longer depends on the interface language (upstream issue <a href="https://github.com/damienBloch/inkscape-raytracing/issues/13">#13</a>).</li>
+    <li>The lens outline is 0.5 pt on paper in every document, not 0.5 user units.</li>
+    <li><code>lens.inx</code> in the Inkscape 1.x format, with combo boxes for the option lists.</li>
+    <li>No deprecation warning (which Inkscape shows as an error), and a test suite that runs again: <code>tests/integration/test_inkscape14.py</code>, on GitHub Actions for Python 3.10 to 3.14.</li>
+  </ul>
+</section>
+
+<section id="install">
+  <h2><span class="el">L3</span>Get it</h2>
+  <p class="status"><strong>No release yet.</strong> A packaged release is coming; until then, install from the <code>inkscape-1.4</code> branch. It is plain Python, so there is nothing to build.</p>
+  <p>Put the repository into Inkscape's user extensions folder and restart Inkscape.
+  The folder is shown in <kbd>Edit &gt; Preferences &gt; System &gt; User extensions</kbd>. On Linux:</p>
+  <pre><code>cd ~/.config/inkscape/extensions
+git clone https://github.com/sandbranch/inkscape-raytracing</code></pre>
+  <p>With the Flatpak build of Inkscape the folder is
+  <code>~/.var/app/org.inkscape.Inkscape/config/inkscape/extensions</code> instead.
+  Without git: <a href="https://github.com/sandbranch/inkscape-raytracing/archive/refs/heads/inkscape-1.4.zip">download the branch as a ZIP</a>
+  and extract it into the same folder.</p>
+  <p>For development, <code>dev/install.sh</code> in a clone symlinks the extension into the user extensions folder
+  (the Flatpak's if that is installed), so edits apply without reinstalling; <code>dev/install.sh --uninstall</code> removes it.
+  The entries appear under <kbd>Extensions &gt; Optics</kbd>.</p>
+
+  <h3>Requirements</h3>
+  <ul class="plain">
+    <li>Inkscape 1.4 (tested with 1.4.3). The original README asks for Inkscape 1.2 or above.</li>
+    <li>Python 3 with NumPy and inkex, which usually come with Inkscape. If Inkscape's Python is not suitable, the interpreter can be changed as the
+    <a href="https://wiki.inkscape.org/wiki/Extension_Interpreters">Inkscape wiki</a> explains.</li>
+  </ul>
+</section>
+
+<section id="credits">
+  <h2><span class="el">BD</span>Credits and licence</h2>
+  <p><strong>Damien Bloch</strong> wrote Inkscape Ray Optics, its examples and its pictures:
+  <a href="https://github.com/damienBloch/inkscape-raytracing">github.com/damienBloch/inkscape-raytracing</a>
+  (<a href="https://github.com/damienBloch/inkscape-raytracing/discussions">discussions</a>,
+  <a href="https://github.com/damienBloch/inkscape-raytracing/issues">issues</a>).
+  Every figure on this page comes from his repository.</p>
+  <p>The 0.5 pt lens outline and the combo boxes in the lens dialog were spotted in
+  <strong>Mario Voigt</strong>'s copy of the extension in the
+  <a href="https://github.com/eridur-de/mightyscape-1.2">MightyScape</a> collection (FabLab Chemnitz).</p>
+  <p>Licence: <a href="https://github.com/sandbranch/inkscape-raytracing/blob/inkscape-1.4/LICENSE">GNU GPL version 3</a>, as upstream.</p>
+  <p>The branch: <a href="https://github.com/sandbranch/inkscape-raytracing">github.com/sandbranch/inkscape-raytracing</a>.</p>
+</section>
+
+</main>
+
+<footer>
+  <p>sandbranch/inkscape-raytracing &middot; a maintained Inkscape 1.4 branch of Damien Bloch's Inkscape Ray Optics</p>
+</footer>
+
+</body>
+</html>
