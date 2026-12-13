@@ -106,11 +106,6 @@ figcaption {
   color: var(--muted);
   margin-top: 10px;
 }
-.lbl {
-  color: var(--ink);
-  font-style: italic;
-  margin-right: 4px;
-}
 
 /* the beam path: from the source down to the first mirror */
 .bench::after {
